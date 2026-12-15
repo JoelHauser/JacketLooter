@@ -9,8 +9,8 @@ it is; every fix there applies here too.
 
 ## State
 
-0.1.0 built against H:\SPT4.1.X with no warnings, zip in `dist\`. **Not installed, never run in
-game, no git repo yet, not on GitHub.**
+0.1.0 built against H:\SPT4.1.X with no warnings, zip in `dist\`. Pushed to github.com/JoelHauser/JacketLooter main (1c5a3fa), no release. Installed in H:\SPT4.1.X FIKA 2026-12-14 (00CB87D1), **never run in
+game.**
 
 ```
 scripts\pack.ps1 -SPTPath H:\SPT4.1.X            # build + zip into dist\
