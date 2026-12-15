@@ -9,7 +9,7 @@ it is; every fix there applies here too.
 
 ## State
 
-1.0.0 released (see Releasing). 0.1.0 built against H:\SPT4.1.X with no warnings, zip in `dist\`. Pushed to github.com/JoelHauser/JacketLooter main (1c5a3fa), no release. Installed in H:\SPT4.1.X FIKA and H:\SPT4.1.X (beside Cabinet Looter) 2026-12-14 (00CB87D1).
+**1.0.0 released 2026-12-14** (v1.0.0 on fa0cd2b, Latest, zip = DLL only; MOD-PAGE.md holds the Forge text, screenshot images/jacket-looter.png). Installs still hold 0.1.0 (same code, logs 0.1.0). 0.1.0 built against H:\SPT4.1.X with no warnings, zip in `dist\`. Pushed to github.com/JoelHauser/JacketLooter main (1c5a3fa), no release. Installed in H:\SPT4.1.X FIKA and H:\SPT4.1.X (beside Cabinet Looter) 2026-12-14 (00CB87D1).
 **Confirmed in game 2026-12-14 (H:\SPT4.1.X, Reserve):** Joel saw both jackets of a pair in one
 window. LogOutput.log: loaded, no Jacket Looter errors; Cabinet Looter showed a 2-cabinet cluster in
 the same raid, so the two coexist. Jacket debug logging was off, so the wall-ray and search-chain
