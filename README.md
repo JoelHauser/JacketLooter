@@ -3,6 +3,8 @@
 Jackets on the maps often hang in pairs. Open one, and every jacket hanging next to it shows up in
 the same loot window and gets searched one after another, at normal search speed.
 
+![Jacket Looter](images/jacket-looter.png)
+
 - A jacket hanging on its own opens exactly as in vanilla.
 - Jackets on the other side of a wall are never included.
 - Click a jacket's heading to start or stop its search. The X in the top bar stops them all.
