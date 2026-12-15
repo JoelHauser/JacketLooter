@@ -9,7 +9,7 @@ it is; every fix there applies here too.
 
 ## State
 
-0.1.0 built against H:\SPT4.1.X with no warnings, zip in `dist\`. Pushed to github.com/JoelHauser/JacketLooter main (1c5a3fa), no release. Installed in H:\SPT4.1.X FIKA 2026-12-14 (00CB87D1), **never run in
+0.1.0 built against H:\SPT4.1.X with no warnings, zip in `dist\`. Pushed to github.com/JoelHauser/JacketLooter main (1c5a3fa), no release. Installed in H:\SPT4.1.X FIKA and H:\SPT4.1.X (beside Cabinet Looter) 2026-12-14 (00CB87D1), **never run in
 game.**
 
 ```
