@@ -7,6 +7,41 @@ plugin, GUID `com.mybutthasarash.jacketlooter`. Built 2026-12-14 from Cabinet Lo
 heading alignment are that mod's code, renamed. Read its CLAUDE.md for why each piece is the way
 it is; every fix there applies here too.
 
+## SPT 5.0 port (branch spt-5.0, worktree H:\SPTMods\_spt5\JacketLooter)
+
+State 2026-12-16: 2.0.0, installed in H:\SPT5.X, loads without errors on BepInEx be.86 / Il2CppInterop 1.6.25 / SPTushonka 40f94a9 (EFT
+1.3.5, IL2CPP). Committed locally, not pushed; no 5.0 release yet (Joel isn't ready). The zip in dist/ or releases/ predates this: rebuild it
+before any release. Fixes asked for on 5.0 stay on this branch: don't edit the 4.1 source for them without asking Joel.
+
+- **Every patch goes through SPT's `ModulePatch`** (`JacketLooterPatch.cs`): SPT will disable 5.0 client mods that patch with `[HarmonyPatch]`, `PatchAll` or
+  `harmony.Patch` (analyzer SPT0014; not enforced as of 2026-12-16). One small class per target, next to the method it forwards to.
+  All share the mod's Harmony id, so `UnpatchSelf` on it still takes them off. Where notes below say "Harmony hooks", on 5.0 read this.
+- Build: `dotnet build <client csproj> -c Release -p:SPTPath=H:/SPT5.X -p:DeployToSPT=false`. Then SPT's analyzer
+  (`SPTushonka.Analyzers.IL2CPP`) and SPTStudy's `tools/jitcheck`. IL2CPP traps and the ModulePatch recipe: H:\SPTMods\SPTStudy (trap 43, docs/12).
+- Looting jackets on 5.0 isn't confirmed by Joel yet.
+
+
+How it was made:
+
+2.0.0 for SPT 5.0 (EFT 1.3.5, IL2CPP), made 2026-12-14 by three-way merging Cabinet Looter's own
+5.0 port (H:\SPTMods\_spt5\CabinetLooter, uncommitted on its spt-5.0, base 9f47242 = 1.0.4, the
+same code this mod was cut from) into the jacket files: `scratchpad` rename script applied to
+Cabinet 1.0.4 (base) and Cabinet 5.0 (theirs), `git merge-file` against main's files. Four
+conflicts, all in jacket-only logic, resolved by hand. Jackets.cs and the plugin ported by hand
+(IL2CPP NonAlloc buffers, TryCast/Cast, UMath, BasePlugin + injected JacketLooterRunner). No
+HotReloadTeardown on 5.0 (hot reload is a 4.1 ScriptEngine setup; no 5.0 port carries it).
+
+Checks run: build 0 errors (net10.0, vs H:\SPT5.X interop); SPTStudy implicit.cs 0 hits; jitcheck
+196 reachable interop methods, 0 invalid; unitymath 1 call (Vector3.ToString in Describe, debug
+only); the six patch targets exist on 1.3.5 with the argument names the patches read (sigs.cs),
+none [InlinedInto]. Installed in H:\SPT5.X\BepInEx\plugins 2026-12-14 (47F03F19), game + server
+closed. **Never run.** Cabinet Looter 2.0.0 has only ever logged "loaded" on 5.0, never a cabinet,
+so the shared loot-window code is unproven on 5.0 too. Uncommitted.
+
+```
+scripts\pack.ps1 -SPTPath H:\SPT5.X [-Install]    # -> dist\JacketLooter-2.0.0-SPT5.0.zip
+```
+
 ## State
 
 **1.0.0 released 2026-12-14** (v1.0.0 on fa0cd2b, Latest, zip = DLL only; MOD-PAGE.md holds the Forge text, screenshot images/jacket-looter.png). Installs still hold 0.1.0 (same code, logs 0.1.0). 0.1.0 built against H:\SPT4.1.X with no warnings, zip in `dist\`. Pushed to github.com/JoelHauser/JacketLooter main (1c5a3fa), no release. Installed in H:\SPT4.1.X FIKA and H:\SPT4.1.X (beside Cabinet Looter) 2026-12-14 (00CB87D1).

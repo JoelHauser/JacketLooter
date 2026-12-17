@@ -2,7 +2,10 @@ using System;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
+using SPTushonka.Reflection.Il2Cpp;
+using UnityEngine;
 
 namespace JacketLooter
 {
@@ -18,15 +21,15 @@ namespace JacketLooter
     /// Built from Cabinet Looter (same author), whose loot panel this shares.
     /// </summary>
     [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
-    public class JacketLooterPlugin : BaseUnityPlugin
+    public class JacketLooterPlugin : BasePlugin
     {
         public const string PluginGuid = "com.mybutthasarash.jacketlooter";
         public const string PluginName = "Jacket Looter";
 
         /// <summary>Must match the csproj's Version. Two places, and they have to agree.</summary>
-        public const string PluginVersion = "1.0.0";
+        public const string PluginVersion = "2.0.0";
 
-        internal static ManualLogSource Log;
+        internal static ManualLogSource Logger;
 
         internal static ConfigEntry<bool> Enabled;
         internal static ConfigEntry<bool> AutoSearch;
@@ -35,11 +38,9 @@ namespace JacketLooter
         internal static ConfigEntry<int> MaxJackets;
         internal static ConfigEntry<bool> DebugLogging;
 
-        private readonly HotReloadTeardown _teardown = new HotReloadTeardown();
-
-        private void Awake()
+        public override void Load()
         {
-            Log = Logger;
+            Logger = Log;
 
             Enabled = Config.Bind(
                 "1. General",
@@ -91,8 +92,6 @@ namespace JacketLooter
                 "Write each jacket group found, and each search started, to LogOutput.log.");
 
             Harmony harmony = new Harmony(PluginGuid);
-            _teardown.Add(harmony.UnpatchSelf);
-            _teardown.Add(JacketSession.Reset);
             try
             {
                 Patches.Apply(harmony);
@@ -100,27 +99,36 @@ namespace JacketLooter
             catch (Exception e)
             {
                 harmony.UnpatchSelf();
-                Logger.LogError(PluginName + " " + PluginVersion
+                Log.LogError(PluginName + " " + PluginVersion
                                 + " could not apply its patches, so the game is unmodified: " + e);
                 return;
             }
 
-            Logger.LogInfo(PluginName + " " + PluginVersion + " loaded.");
-        }
+            // BasePlugin is not a MonoBehaviour on IL2CPP, so the per-frame tick lives on a small
+            // injected component instead of on the plugin itself.
+            Il2CppInjection.RegisterAll(typeof(JacketLooterPlugin).Assembly, Log);
+            AddComponent<JacketLooterRunner>();
 
-        private void Update()
-        {
-            JacketSession.TickCurrent();
+            Log.LogInfo(PluginName + " " + PluginVersion + " loaded.");
         }
-
-        private void OnDestroy() => _teardown.Run(Logger);
 
         internal static void Debug(string message)
         {
             if (DebugLogging != null && DebugLogging.Value)
             {
-                Log.LogInfo(message);
+                Logger.LogInfo(message);
             }
+        }
+    }
+
+    /// <summary>Drives <see cref="JacketSession.TickCurrent"/> once a frame.</summary>
+    public class JacketLooterRunner : MonoBehaviour
+    {
+        public JacketLooterRunner(System.IntPtr pointer) : base(pointer) { }
+
+        private void Update()
+        {
+            JacketSession.TickCurrent();
         }
     }
 }

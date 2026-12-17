@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using EFT.Interactive;
 using EFT.InventoryLogic;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
 
 namespace JacketLooter
@@ -35,8 +36,10 @@ namespace JacketLooter
             "67adf4a95247ac91530fcec7"  // loot_container_labyrinth_jacket
         };
 
-        private static readonly Collider[] OverlapBuffer = new Collider[64];
-        private static readonly RaycastHit[] RayBuffer = new RaycastHit[32];
+        // IL2CPP arrays, not C# ones: a C# array passed here is copied on the way in, and the
+        // NonAlloc calls would fill the copy while these stayed empty.
+        private static readonly Il2CppReferenceArray<Collider> OverlapBuffer = new Il2CppReferenceArray<Collider>(64);
+        private static readonly Il2CppStructArray<RaycastHit> RayBuffer = new Il2CppStructArray<RaycastHit>(32);
 
         public static bool IsJacket(LootableContainer container)
         {
@@ -60,7 +63,7 @@ namespace JacketLooter
         {
             return container != null
                    && container.ItemOwner != null
-                   && container.ItemOwner.RootItem is SearchableItem
+                   && container.ItemOwner.RootItem?.TryCast<SearchableItem>() != null
                    && container.gameObject.activeInHierarchy
                    && container.DoorState != EDoorState.Locked;
         }
@@ -106,7 +109,7 @@ namespace JacketLooter
                     }
                     // The overlap takes any collider reaching into the sphere; the distance is
                     // between centres, the way the radius setting describes it.
-                    if ((Centre(container) - centre).sqrMagnitude > radius * radius)
+                    if (UMath.SqrMagnitude(UMath.Sub(Centre(container), centre)) > radius * radius)
                     {
                         continue;
                     }
@@ -124,7 +127,7 @@ namespace JacketLooter
             Vector3 origin = Centre(opened);
             return group
                 .Take(1)
-                .Concat(group.Skip(1).OrderBy(j => (Centre(j) - origin).sqrMagnitude))
+                .Concat(group.Skip(1).OrderBy(j => UMath.SqrMagnitude(UMath.Sub(Centre(j), origin))))
                 .Take(maxJackets)
                 .ToList();
         }
@@ -141,15 +144,15 @@ namespace JacketLooter
                 return jackets;
             }
             Vector3 right = camera.transform.right;
-            return jackets.OrderBy(j => Vector3.Dot(Centre(j), right)).ToList();
+            return jackets.OrderBy(j => UMath.Dot(Centre(j), right)).ToList();
         }
 
         private static bool NothingBetween(LootableContainer a, LootableContainer b)
         {
             Vector3 from = Centre(a);
             Vector3 to = Centre(b);
-            Vector3 direction = to - from;
-            float distance = direction.magnitude;
+            Vector3 direction = UMath.Sub(to, from);
+            float distance = UMath.Magnitude(direction);
             if (distance < 0.001f)
             {
                 return true;
@@ -158,7 +161,7 @@ namespace JacketLooter
             Transform rootA = ModelRoot(a);
             Transform rootB = ModelRoot(b);
             int count = Physics.RaycastNonAlloc(
-                from, direction / distance, RayBuffer, distance,
+                from, UMath.Div(direction, distance), RayBuffer, distance,
                 LayersMaskController.HighPolyWithTerrainMask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
@@ -185,7 +188,7 @@ namespace JacketLooter
             Collider collider = jacket.GetComponent<Collider>();
             if (collider != null && collider.enabled)
             {
-                return collider.bounds.center;
+                return UMath.Center(collider.bounds);
             }
             return jacket.transform.position;
         }

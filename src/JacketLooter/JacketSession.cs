@@ -11,6 +11,7 @@ using EFT.UI;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
 using TMPro;
+using SPTushonka.Reflection.Il2Cpp;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -63,11 +64,7 @@ namespace JacketLooter
             public string LogName => "jacket " + (Index + 1);
         }
 
-        private static readonly AccessTools.FieldRef<SearchableItemView, ContainedGridsView> ContainedGridsViewRef =
-            AccessTools.FieldRefAccess<SearchableItemView, ContainedGridsView>("_containedGridsView");
 
-        private static readonly AccessTools.FieldRef<SimpleStashPanel, InventoryController> PanelInventoryControllerRef =
-            AccessTools.FieldRefAccess<SimpleStashPanel, InventoryController>("_inventoryController");
 
         /// <summary>Built when a jacket is opened, waiting for its loot panel.</summary>
         private static JacketSession _pending;
@@ -92,7 +89,7 @@ namespace JacketLooter
         private ContainedGridsView _openedGrids;
 
         /// <summary>Unsubscribes our listener from the top bar's search button and its X.</summary>
-        private Action _unsubscribeSearchButton;
+        private Il2CppSystem.Action _unsubscribeSearchButton;
 
         /// <summary>The player pressed the top bar's X: no more automatic searches this showing.</summary>
         private bool _chainStopped;
@@ -128,7 +125,7 @@ namespace JacketLooter
             {
                 if (File.Exists(HeadingShiftFile)
                     && float.TryParse(File.ReadAllText(HeadingShiftFile).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float shift)
-                    && Mathf.Abs(shift) <= 20f)
+                    && UMath.Abs(shift) <= 20f)
                 {
                     return shift;
                 }
@@ -177,7 +174,7 @@ namespace JacketLooter
 
         public CompoundItem[] AllItems => _searchOrder.Select(e => (CompoundItem)e.Item).ToArray();
 
-        private Player LocalPlayer => (_inventoryController as Player.PlayerInventoryController)?.Player;
+        private Player LocalPlayer => _inventoryController?.TryCast<Player.PlayerInventoryController>()?.Player;
 
         // ------------------------------------------------------------------ lifecycle
 
@@ -207,7 +204,7 @@ namespace JacketLooter
                 display.Add(new Entry
                 {
                     Container = ordered[i],
-                    Item = (SearchableItem)ordered[i].ItemOwner.RootItem,
+                    Item = ordered[i].ItemOwner.RootItem.Cast<SearchableItem>(),
                     Index = i,
                     IsOpened = ordered[i] == opened
                 });
@@ -274,7 +271,7 @@ namespace JacketLooter
 
         private static bool CanTake(Item item, ItemController controller, CompoundItem jacket)
         {
-            return ItemManipulator.QuickFindAppropriatePlace(item, controller, new[] { jacket },
+            return ItemManipulator.QuickFindAppropriatePlace(item, controller, jacket.AsIl2CppEnumerable(),
                 ItemManipulator.EMoveItemOrder.MoveToAnotherSide, simulate: true).Succeeded;
         }
 
@@ -296,7 +293,7 @@ namespace JacketLooter
             }
             catch (Exception e)
             {
-                JacketLooterPlugin.Log.LogError("Could not add the group's other jackets to the loot panel: " + e);
+                JacketLooterPlugin.Logger.LogError("Could not add the group's other jackets to the loot panel: " + e);
                 pending.Detach();
             }
         }
@@ -330,17 +327,6 @@ namespace JacketLooter
             }
         }
 
-        /// <summary>
-        /// Hot reload: takes this assembly's panel additions off the screen, so the old copy of
-        /// the mod leaves nothing behind for the new one to trip over.
-        /// </summary>
-        public static void Reset()
-        {
-            _pending = null;
-            _current?.Detach();
-            _current = null;
-        }
-
         public static void TickCurrent()
         {
             JacketSession current = _current;
@@ -354,7 +340,7 @@ namespace JacketLooter
             }
             catch (Exception e)
             {
-                JacketLooterPlugin.Log.LogError("Jacket group search failed; the remaining jackets will not be searched automatically: " + e);
+                JacketLooterPlugin.Logger.LogError("Jacket group search failed; the remaining jackets will not be searched automatically: " + e);
                 current.Detach();
             }
         }
@@ -380,8 +366,9 @@ namespace JacketLooter
             {
                 _unsubscribeSearchButton = _searchableView._searchButton.OnSearchStatusChanged.Subscribe(SearchButtonToggled);
             }
-            _inventoryController = PanelInventoryControllerRef(panel);
-            _searcher = _inventoryController?.SearchController as IPlayerSearchController;
+            _inventoryController = panel._inventoryController;
+            // IL2CPP: an interface cast has to go through the runtime, not C#'s 'as'.
+            _searcher = _inventoryController?.SearchController?.TryCast<IPlayerSearchController>();
             _filterPanel = panel._filterPanel;
 
             SearchableItemView view = panel._simplePanel;
@@ -403,16 +390,16 @@ namespace JacketLooter
             // panel is about 630 px wide. A column is never narrower than the widest jacket's grid
             // (63 px a cell), so a container-size mod cannot make grids overlap (a Cabinet Looter
             // report); jackets that do not fit across wrap onto another row.
-            float available = content.parent is RectTransform viewport ? viewport.rect.width - 8f : 0f;
+            float available = content.parent?.TryCast<RectTransform>() is RectTransform viewport ? UMath.Width(viewport.rect) - 8f : 0f;
             if (available < 300f)
             {
                 available = 600f;
             }
 
             float gridWidth = GridCellSize * _display.Max(e => e.Item.Grids.Length > 0 ? e.Item.Grids.Max(g => g.GridWidth) : 0);
-            float minColumnWidth = Mathf.Max(MinColumnWidth, gridWidth);
-            int perRow = Mathf.Clamp(Mathf.FloorToInt((available + ColumnSpacing) / (minColumnWidth + ColumnSpacing)), 1, _display.Count);
-            float columnWidth = Mathf.Max(minColumnWidth, Mathf.Floor((available - ColumnSpacing * (perRow - 1)) / perRow));
+            float minColumnWidth = UMath.Max(MinColumnWidth, gridWidth);
+            int perRow = UMath.Clamp(UMath.FloorToInt((available + ColumnSpacing) / (minColumnWidth + ColumnSpacing)), 1, _display.Count);
+            float columnWidth = UMath.Max(minColumnWidth, UMath.Floor((available - ColumnSpacing * (perRow - 1)) / perRow));
 
             TextMeshProUGUI fontSource = panel._containerName;
             int index = 0;
@@ -446,7 +433,7 @@ namespace JacketLooter
                     // Vanilla's own grid view for the opened jacket, moved into its column. It is
                     // handed back to Content on Detach, before the column is destroyed, so vanilla
                     // still owns and disposes it.
-                    _openedGrids = ContainedGridsViewRef(view);
+                    _openedGrids = view._containedGridsView;
                     if (_openedGrids != null)
                     {
                         _openedGrids.transform.SetParent(column, false);
@@ -457,7 +444,7 @@ namespace JacketLooter
                 entry.RawContext = screenContext != null
                     ? screenContext.CreateChild(entry.Item)
                     : new DefaultItemContext(entry.Item, openedContext.ViewType);
-                entry.Context = (entry.RawContext as InventorySelectableItemContext)
+                entry.Context = entry.RawContext?.TryCast<InventorySelectableItemContext>()
                                 ?? InventorySelectableItemContext.CreateFromDefaultContext(entry.RawContext);
 
                 ContainedGridsView grids = ContainedGridsView.CreateGrids(entry.Item, view._containedGridsTemplate);
@@ -497,7 +484,7 @@ namespace JacketLooter
             // the Tick below measures the grids where they will be drawn. Against the stale layout
             // the measurement was thrown out, the headings were drawn unshifted until the next
             // one a quarter second later, and then visibly jumped left (reported on 1.0.1).
-            if (content is RectTransform contentRect)
+            if (content?.TryCast<RectTransform>() is RectTransform contentRect)
             {
                 LayoutRebuilder.ForceRebuildLayoutImmediate(contentRect);
             }
@@ -571,7 +558,7 @@ namespace JacketLooter
                 }
                 catch (Exception e)
                 {
-                    JacketLooterPlugin.Log.LogError("Could not tidy up " + entry.LogName + ": " + e);
+                    JacketLooterPlugin.Logger.LogError("Could not tidy up " + entry.LogName + ": " + e);
                 }
             }
 
@@ -711,12 +698,12 @@ namespace JacketLooter
                     continue;
                 }
                 float gap = entry.Heading.LeftEdgeGap(left);
-                if (Mathf.Abs(gap) > 20f)
+                if (UMath.Abs(gap) > 20f)
                 {
                     // Not a pixel of drift: something other than the plain grid frame. Leave it.
                     continue;
                 }
-                if (Mathf.Abs(gap - _headingShift) >= 0.01f)
+                if (UMath.Abs(gap - _headingShift) >= 0.01f)
                 {
                     _headingShift = gap;
                     SaveHeadingShift(gap);
@@ -735,8 +722,7 @@ namespace JacketLooter
         {
             Graphic best = null;
             left = float.MaxValue;
-            grids.GetComponentsInChildren(false, GraphicsBuffer);
-            foreach (Graphic graphic in GraphicsBuffer)
+            foreach (Graphic graphic in grids.GetComponentsInChildren<Graphic>(false))
             {
                 if (!graphic.enabled || graphic.color.a <= 0.01f || graphic.canvasRenderer.cull)
                 {
@@ -757,7 +743,6 @@ namespace JacketLooter
                     best = graphic;
                 }
             }
-            GraphicsBuffer.Clear();
             return best;
         }
 
@@ -767,7 +752,7 @@ namespace JacketLooter
         /// </summary>
         private static float TransparentMargin(Graphic graphic)
         {
-            if (!(graphic is Image image) || image.sprite == null)
+            if (!(graphic.TryCast<Image>() is Image image) || image.sprite == null)
             {
                 return 0f;
             }
@@ -779,8 +764,8 @@ namespace JacketLooter
             }
             bool bordered = (image.type == Image.Type.Sliced || image.type == Image.Type.Tiled) && sprite.border.x >= pixels;
             float units = bordered
-                ? pixels / Mathf.Max(0.0001f, image.pixelsPerUnit)
-                : pixels * image.rectTransform.rect.width / Mathf.Max(1f, sprite.rect.width);
+                ? pixels / UMath.Max(0.0001f, image.pixelsPerUnit)
+                : pixels * UMath.Width(image.rectTransform.rect) / UMath.Max(1f, UMath.Width(sprite.rect));
             if (JacketLooterPlugin.DebugLogging.Value && LoggedMargins.Add(sprite))
             {
                 JacketLooterPlugin.Debug($"Sprite {sprite.name} of {graphic.name}: {pixels:F0} px transparent on the left, {units:F2} units as drawn ({image.type}).");
@@ -807,15 +792,15 @@ namespace JacketLooter
             {
                 Texture2D texture = sprite.texture;
                 Rect area = sprite.textureRect;
-                int width = Mathf.RoundToInt(area.width);
-                int height = Mathf.RoundToInt(area.height);
+                int width = UMath.RoundToInt(UMath.Width(area));
+                int height = UMath.RoundToInt(UMath.Height(area));
                 if (texture != null && width > 0 && height > 0)
                 {
                     RenderTexture target = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
                     RenderTexture previous = RenderTexture.active;
                     Graphics.Blit(texture, target,
-                        new Vector2(area.width / texture.width, area.height / texture.height),
-                        new Vector2(area.x / texture.width, area.y / texture.height));
+                        new Vector2 { x = UMath.Width(area) / texture.width, y = UMath.Height(area) / texture.height },
+                        new Vector2 { x = UMath.X(area) / texture.width, y = UMath.Y(area) / texture.height });
                     RenderTexture.active = target;
                     var row = new Texture2D(width, 1, TextureFormat.RGBA32, false);
                     row.ReadPixels(new Rect(0, height / 2, width, 1), 0, 0);
@@ -849,8 +834,8 @@ namespace JacketLooter
             return margin;
         }
 
-        private static readonly List<Graphic> GraphicsBuffer = new List<Graphic>();
-        private static readonly Vector3[] Corners = new Vector3[4];
+        // IL2CPP array: GetWorldCorners fills it in place; a C# array would be copied and stay zero.
+        private static readonly Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3> Corners = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3>(4);
 
         /// <summary>
         /// Debug only, once per showing, a few seconds in: what Content's layout does and where
@@ -864,17 +849,17 @@ namespace JacketLooter
             {
                 return;
             }
-            var content = (RectTransform)_content;
+            var content = _content.Cast<RectTransform>();
             var group = _content.GetComponent<UnityEngine.UI.VerticalLayoutGroup>();
             var fitter = _content.GetComponent<UnityEngine.UI.ContentSizeFitter>();
-            JacketLooterPlugin.Debug($"Layout: Content size {content.rect.size}, pivot {content.pivot}, anchored {content.anchoredPosition}; "
+            JacketLooterPlugin.Debug($"Layout: Content size {UMath.Size(content.rect)}, pivot {content.pivot}, anchored {content.anchoredPosition}; "
                                       + (group != null
                                           ? $"group controls width {group.childControlWidth} height {group.childControlHeight}, expands width {group.childForceExpandWidth} height {group.childForceExpandHeight}, spacing {group.spacing}; "
                                           : "no VerticalLayoutGroup; ")
                                       + (fitter != null ? $"fitter {fitter.horizontalFit}/{fitter.verticalFit}" : "no ContentSizeFitter"));
-            if (_content.parent is RectTransform viewport)
+            if (_content.parent?.TryCast<RectTransform>() is RectTransform viewport)
             {
-                JacketLooterPlugin.Debug($"Layout: viewport {viewport.name} size {viewport.rect.size}");
+                JacketLooterPlugin.Debug($"Layout: viewport {viewport.name} size {UMath.Size(viewport.rect)}");
             }
             DumpChildren(_content, "  ", 3);
         }
@@ -883,8 +868,8 @@ namespace JacketLooter
         {
             for (int i = 0; i < parent.childCount; i++)
             {
-                var child = (RectTransform)parent.GetChild(i);
-                JacketLooterPlugin.Debug($"Layout: {indent}[{i}] {child.name} active {child.gameObject.activeSelf} size {child.rect.size} at {child.anchoredPosition}");
+                var child = parent.GetChild(i).Cast<RectTransform>();
+                JacketLooterPlugin.Debug($"Layout: {indent}[{i}] {child.name} active {child.gameObject.activeSelf} size {UMath.Size(child.rect)} at {child.anchoredPosition}");
                 if (depth > 1 && child.name.StartsWith("JacketLooter"))
                 {
                     DumpChildren(child, indent + "  ", depth - 1);
@@ -923,7 +908,7 @@ namespace JacketLooter
             }
 
             SearchButton button = _searchableView._searchButton;
-            DateTime startTime;
+            Il2CppSystem.DateTime startTime;
             if (active != null)
             {
                 startTime = operation.StartTime;
